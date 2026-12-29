@@ -6,6 +6,7 @@ import {
   FaBars,
   FaTimes,
   FaEnvelope,
+  FaReceipt,
 } from "react-icons/fa";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
@@ -57,6 +58,16 @@ function NavBar() {
             </li>
             <li>
               <Link
+                to="/orders"
+                className="flex items-center space-x-2 text-white! block py-2 px-4"
+                onClick={() => setMenuOpen(false)}
+              >
+                <FaReceipt />
+                <span>Orders</span>
+              </Link>
+            </li>
+            <li>
+              <Link
                 to="/contact"
                 className="flex items-center space-x-2 text-white! block py-2 px-4"
                 onClick={() => setMenuOpen(false)}
@@ -66,13 +77,14 @@ function NavBar() {
               </Link>
             </li>
             <li>
-              <button
-                className="flex items-center space-x-2 cursor-pointer py-2 px-4"
+              <Link
+                to="/profile"
+                className="flex items-center space-x-2 text-white! block py-2 px-4"
                 onClick={() => setMenuOpen(false)}
               >
                 <FaUser />
                 <span>Profile</span>
-              </button>
+              </Link>
             </li>
             <li>
               <button

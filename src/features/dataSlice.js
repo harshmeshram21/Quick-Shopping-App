@@ -6,12 +6,22 @@ export const fetchData = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const response = await api.get("/products?limit=194");
-      return response.data.products;
+      const products = response.data?.products;
+      if (!Array.isArray(products)) {
+        return rejectWithValue("Unexpected catalog response from the API.");
+      }
+      return products;
     } catch (error) {
       return rejectWithValue(
         error.response?.data?.message || "Failed to fetch data"
       );
     }
+  },
+  {
+    condition: (_, { getState }) => {
+      const { status } = getState().data;
+      return status === "idle" || status === "failed";
+    },
   }
 );
 
@@ -22,11 +32,16 @@ const dataSlice = createSlice({
     status: "idle", // 'idle' | 'loading' | 'succeeded' | 'failed'
     error: null,
   },
-  reducers: {},
+  reducers: {
+    invalidateCatalog: (state) => {
+      state.status = "idle";
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchData.pending, (state) => {
         state.status = "loading";
+        state.error = null;
       })
       .addCase(fetchData.fulfilled, (state, action) => {
         state.status = "succeeded";
@@ -38,5 +53,7 @@ const dataSlice = createSlice({
       });
   },
 });
+
+export const { invalidateCatalog } = dataSlice.actions;
 
 export default dataSlice.reducer;
