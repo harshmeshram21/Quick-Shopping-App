@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import {
   increaseQuantity,
@@ -5,10 +6,14 @@ import {
   removeItem,
   clearCart,
 } from "../features/cartSlice";
+import api from "../services/api";
 
 function Cart() {
   const cartItems = useSelector((state) => state.cart.items);
   const dispatch = useDispatch();
+  const [checkoutState, setCheckoutState] = useState("idle");
+  const [order, setOrder] = useState(null);
+  const [checkoutError, setCheckoutError] = useState("");
 
   // Calculate total payable amount
   const totalAmount = cartItems.reduce(
@@ -16,14 +21,40 @@ function Cart() {
     0
   );
 
+  const handleCheckout = async () => {
+    setCheckoutState("loading");
+    setCheckoutError("");
+
+    try {
+      const response = await api.post("/orders", {
+        items: cartItems.map(({ id, quantity }) => ({ id, quantity })),
+      });
+      setOrder(response.data);
+      dispatch(clearCart());
+      setCheckoutState("succeeded");
+    } catch (error) {
+      setCheckoutError(
+        error.response?.data?.message || "Could not place the order. Please try again."
+      );
+      setCheckoutState("failed");
+    }
+  };
+
   return (
     <div className="container mx-auto p-4 md:p-5">
       <h2 className="text-xl md:text-2xl font-bold mb-4 text-center">
         Shopping Cart
       </h2>
 
+      {order && (
+        <div className="mx-auto mb-4 max-w-xl rounded-md border border-green-200 bg-green-50 p-4 text-center text-green-800" role="status">
+          <p className="font-semibold">Order #{order.id} placed successfully.</p>
+          <p className="mt-1 text-sm">Total: ${Number(order.total).toFixed(2)}</p>
+        </div>
+      )}
+
       {cartItems.length === 0 ? (
-        <p className="text-center text-gray-600">Your cart is empty.</p>
+        !order && <p className="text-center text-gray-600">Your cart is empty.</p>
       ) : (
         <>
           <ul className="space-y-3">
@@ -76,13 +107,28 @@ function Cart() {
 
           {/* Clear Cart Button */}
           <div className="flex justify-center mt-4">
-            <button
-              className="px-4 py-2 bg-blue-500 text-white rounded-md text-sm sm:text-base transition hover:bg-blue-600"
-              onClick={() => dispatch(clearCart())}
-            >
-              Clear Cart
-            </button>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button
+                className="px-4 py-2 bg-gray-500 text-white rounded-md text-sm sm:text-base transition hover:bg-gray-600"
+                onClick={() => dispatch(clearCart())}
+                disabled={checkoutState === "loading"}
+              >
+                Clear Cart
+              </button>
+              <button
+                className="px-4 py-2 bg-blue-600 text-white rounded-md text-sm sm:text-base transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={handleCheckout}
+                disabled={checkoutState === "loading"}
+              >
+                {checkoutState === "loading" ? "Placing order..." : "Place order"}
+              </button>
+            </div>
           </div>
+          {checkoutError && (
+            <p className="mt-3 text-center text-sm text-red-600" role="alert">
+              {checkoutError}
+            </p>
+          )}
         </>
       )}
     </div>
