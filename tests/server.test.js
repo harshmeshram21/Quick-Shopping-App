@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { PassThrough, Writable } from "node:stream";
 import { afterEach, describe, it } from "node:test";
+import { normalizeVercelApiRequest } from "../api/index.js";
 import { createApp } from "../server/app.js";
 
 function invokeApp(app, { method = "GET", url = "/", body = null, headers = {} }) {
@@ -445,5 +446,19 @@ describe("Quick Shopping API", () => {
     const columns = database.prepare("PRAGMA table_info(orders)").all();
     assert.ok(columns.some((col) => col.name === "status"));
     assert.ok(columns.some((col) => col.name === "user_id"));
+  });
+
+  it("normalizes Vercel rewrite paths in api/index.js", () => {
+    const rewritten = {
+      url: "/api/index?__vercel_path=orders%2F1%2Fcancel&debug=1",
+    };
+    normalizeVercelApiRequest(rewritten);
+    assert.equal(rewritten.url, "/api/orders/1/cancel?debug=1");
+
+    const direct = {
+      url: "/api/products?limit=20&__vercel_path=products",
+    };
+    normalizeVercelApiRequest(direct);
+    assert.equal(direct.url, "/api/products?limit=20");
   });
 });
